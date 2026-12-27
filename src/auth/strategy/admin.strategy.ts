@@ -19,6 +19,10 @@ export class AdminStrategy extends PassportStrategy(Strategy, 'admin') {
     if (!user || !adminList.includes(user.email)) {
       throw new UnauthorizedException();
     }
+    // L'email n'est pas vérifié à l'inscription : sans compte validé, pas de droits admin
+    if (!user.isActive) {
+      throw new UnauthorizedException('inactive');
+    }
     return user;
   }
 }
