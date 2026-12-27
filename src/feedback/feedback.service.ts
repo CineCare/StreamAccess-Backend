@@ -1,5 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
+import { escapeExpression } from 'handlebars';
+import { toAttachment } from './feedbackAttachments';
+
+const FEEDBACK_RECIPIENT = 'cinecare6@gmail.com';
 
 @Injectable()
 export class FeedbackService {
@@ -21,7 +25,8 @@ export class FeedbackService {
         },
       });
 
-      const to = data.to || 'cinecare6@gmail.com';
+      // La route est publique : le destinataire ne doit jamais venir de la requête
+      const fields = Object.entries(data).filter(([key]) => key !== 'to');
       const subject = 'Nouveau feedback utilisateur StreamAccess';
 
       // Dictionnaire pour renommer les clés
@@ -35,13 +40,13 @@ export class FeedbackService {
       };
 
       // Génère le HTML du tableau stylisé
-      const formatDataAsTable = (obj: any): string => {
+      const formatDataAsTable = (entries: [string, unknown][]): string => {
         let rows = '';
-        for (const [key, value] of Object.entries(obj)) {
+        for (const [key, value] of entries) {
           const label = keyLabels[key] || key;
           rows += `<tr>
-            <td style="padding:8px 12px;border:1px solid #ddd;font-weight:bold;background:#f7f7f7">${label}</td>
-            <td style="padding:8px 12px;border:1px solid #ddd">${typeof value === 'object' && value !== null ? JSON.stringify(value, null, 2) : value}</td>
+            <td style="padding:8px 12px;border:1px solid #ddd;font-weight:bold;background:#f7f7f7">${escapeExpression(label)}</td>
+            <td style="padding:8px 12px;border:1px solid #ddd">${escapeExpression(typeof value === 'object' && value !== null ? JSON.stringify(value, null, 2) : String(value))}</td>
           </tr>`;
         }
         return `<table style="border-collapse:collapse;font-family:sans-serif;font-size:15px;min-width:350px;margin:10px 0">
@@ -52,12 +57,12 @@ export class FeedbackService {
       const html = `
         <div style="font-family:sans-serif">
           <h2 style="color:#007D7D">Nouveau feedback utilisateur StreamAccess</h2>
-          ${formatDataAsTable(data)}
+          ${formatDataAsTable(fields)}
         </div>
       `;
 
       // Fallback texte brut simple
-      const text = Object.entries(data)
+      const text = fields
         .map(
           ([key, value]) =>
             `${keyLabels[key] || key} : ${typeof value === 'object' && value !== null ? JSON.stringify(value, null, 2) : value}`,
@@ -67,23 +72,15 @@ export class FeedbackService {
       // Ajoute les pièces jointes si présentes
       const attachments = [];
       if (files?.dessin?.[0]) {
-        attachments.push({
-          filename: files.dessin[0].originalname,
-          content: files.dessin[0].buffer,
-          contentType: files.dessin[0].mimetype,
-        });
+        attachments.push(toAttachment(files.dessin[0]));
       }
       if (files?.audioFichier?.[0]) {
-        attachments.push({
-          filename: files.audioFichier[0].originalname,
-          content: files.audioFichier[0].buffer,
-          contentType: files.audioFichier[0].mimetype,
-        });
+        attachments.push(toAttachment(files.audioFichier[0]));
       }
 
       const info = await transporter.sendMail({
         from: `"StreamAccess" <${process.env.MAIL_USER}>`,
-        to,
+        to: FEEDBACK_RECIPIENT,
         subject,
         text,
         html,

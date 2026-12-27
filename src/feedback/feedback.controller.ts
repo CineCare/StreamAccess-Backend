@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { FeedbackService } from './feedback.service';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
+import { feedbackUploadOptions } from './feedbackAttachments';
 
 @Controller('send-feedback')
 export class FeedbackController {
@@ -16,10 +17,13 @@ export class FeedbackController {
 
   @Post()
   @UseInterceptors(
-    FileFieldsInterceptor([
-      { name: 'dessin', maxCount: 1 },
-      { name: 'audioFichier', maxCount: 1 },
-    ]),
+    FileFieldsInterceptor(
+      [
+        { name: 'dessin', maxCount: 1 },
+        { name: 'audioFichier', maxCount: 1 },
+      ],
+      feedbackUploadOptions,
+    ),
   )
   async sendFeedback(
     @Body() body: any,
