@@ -35,8 +35,6 @@ import { PrefType } from '@prisma/client';
 import { FileInterceptor } from '@nestjs/platform-express/multer/interceptors';
 import { diskStorage } from 'multer';
 import { editAvatarFileName } from '../commons/utils/fileUpload';
-import * as path from 'path';
-import * as fs from 'fs';
 
 const userValidationPipe = new ParseQueryIdPipe('user');
 
@@ -107,26 +105,10 @@ export class UsersController {
   async deleteAvatar(@Request() req): Promise<{ message: string }> {
     const userId = req.user.id;
 
-    // Récupérer l'utilisateur pour obtenir le chemin de l'avatar
     const user = await this.usersService.getOne(userId, { avatar: true });
 
     if (user.avatar) {
-      const avatarPath = path.join(
-        __dirname,
-        '../../assets/user_avatars',
-        user.avatar,
-      );
-
-      // Supprimer le fichier du système de fichiers
-      fs.unlink(avatarPath, (err) => {
-        if (err) {
-          // eslint-disable-next-line no-console
-          console.error('Error deleting avatar file:', err);
-          throw new BadRequestException('Failed to delete avatar file');
-        }
-      });
-
-      // Mettre à jour la base de données pour vider la propriété avatar
+      // updateMe supprime aussi le fichier
       await this.usersService.updateMe(userId, { avatar: null });
     }
 

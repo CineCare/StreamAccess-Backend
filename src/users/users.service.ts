@@ -175,13 +175,16 @@ export class UsersService {
         '../../assets/user_avatars',
         user.avatar,
       );
-      fs.unlink(avatarPath, (err) => {
-        if (err) {
+      try {
+        await fs.promises.unlink(avatarPath);
+      } catch (err) {
+        // Un fichier déjà absent ne doit pas bloquer la mise à jour
+        if (err.code !== 'ENOENT') {
           // eslint-disable-next-line no-console
           console.error('Error deleting avatar file:', err);
           throw new BadRequestException('Failed to delete avatar file');
         }
-      });
+      }
     }
     newData.avatar = data.avatar;
   }

@@ -1,6 +1,7 @@
+import * as fs from 'fs';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigModule } from '@nestjs/config';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, User } from '@prisma/client';
 import { DeepMockProxy, mockDeep } from 'jest-mock-extended';
 import { PrismaService } from '../../prisma/prisma.service';
 import { UsersService } from '../users.service';
@@ -591,5 +592,38 @@ describe('UsersService', () => {
       prefs: undefined,
       errors: undefined,
     });
+  });
+
+  it('should delete the old avatar file only once', async () => {
+    const unlink = jest.spyOn(fs.promises, 'unlink').mockResolvedValue();
+    prismaMock.user.findUnique.mockResolvedValue({
+      avatar: 'oldAvatar.png',
+    } as User);
+    prismaMock.user.update.mockResolvedValue({ id: 1, avatar: null } as User);
+
+    await service.updateMe(1, { avatar: null });
+
+    expect(unlink).toHaveBeenCalledTimes(1);
+    unlink.mockRestore();
+  });
+
+  it('should reject when the old avatar file cannot be deleted', async () => {
+    const unlink = jest
+      .spyOn(fs.promises, 'unlink')
+      .mockRejectedValue(
+        Object.assign(new Error('denied'), { code: 'EACCES' }),
+      );
+    const log = jest.spyOn(console, 'error').mockImplementation();
+    prismaMock.user.findUnique.mockResolvedValue({
+      avatar: 'oldAvatar.png',
+    } as User);
+
+    await expect(service.updateMe(1, { avatar: 'new.png' })).rejects.toThrow(
+      'Failed to delete avatar file',
+    );
+
+    expect(prismaMock.user.update).not.toHaveBeenCalled();
+    unlink.mockRestore();
+    log.mockRestore();
   });
 });
