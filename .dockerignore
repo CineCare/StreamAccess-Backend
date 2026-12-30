@@ -1,0 +1,13 @@
+# Secrets : le .env est monté au lancement du conteneur
+.env
+.env.*
+_envs
+
+# Inutiles dans l'image
+.git
+.github.zip
+coverage
+test-results
+eslint.xml
+
+# Ne pas exclure node_modules : le client Prisma de l'image en vient

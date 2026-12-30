@@ -2,7 +2,7 @@ pipeline {
     agent any
 
     tools {
-        nodejs 'nodeJS'
+        nodejs 'nodeJS_22'
     }
 
     options { buildDiscarder(logRotator(numToKeepStr: '5')) }
@@ -119,8 +119,8 @@ pipeline {
                 //stop and restart portainer stack via api
                 withCredentials([string(credentialsId: 'portainer_token', variable: 'TOKEN')]) { //set SECRET with the credential content
                     sh '''
-                        curl -X POST -H "X-API-Key: ${TOKEN}" https://portainer.codevert.org/api/stacks/7/stop?endpointId=2 &&
-                        curl -X POST -H "X-API-Key: ${TOKEN}" https://portainer.codevert.org/api/stacks/7/start?endpointId=2
+                        curl -fsSk -o /dev/null -X POST -H "X-API-Key: ${TOKEN}" "https://127.0.0.1:9443/api/stacks/7/stop?endpointId=2" &&
+                        curl -fsSk -o /dev/null -X POST -H "X-API-Key: ${TOKEN}" "https://127.0.0.1:9443/api/stacks/7/start?endpointId=2"
                     '''
                 }
             }
