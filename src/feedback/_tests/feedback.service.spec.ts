@@ -20,7 +20,7 @@ describe('FeedbackService', () => {
       message: '<script>x</script>',
     });
     const mail = sendMail.mock.calls[0][0];
-    expect(mail.to).toEqual(['mail@codevert.org', 'cinecare6@gmail.com']);
+    expect(mail.to).toEqual(['cinecare@codevert.org', 'cinecare6@gmail.com']);
     expect(JSON.stringify(mail)).not.toContain('other@example.com');
     expect(mail.html).not.toContain('<script>');
   });

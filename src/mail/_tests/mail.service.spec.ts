@@ -43,7 +43,7 @@ describe('MailService', () => {
   });
 
   it('should send every mail to the team, hidden from the user', async () => {
-    const team = ['mail@codevert.org', 'cinecare6@gmail.com'];
+    const team = ['cinecare@codevert.org', 'cinecare6@gmail.com'];
     const sendMail = jest.spyOn(service['mailerService'], 'sendMail');
     await service.sendRegistrationRequest('test', 'user@example.com');
     await service.sendAccountValidation('test', 'user@example.com');
