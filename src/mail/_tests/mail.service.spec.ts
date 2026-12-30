@@ -6,21 +6,22 @@ import { join } from 'path';
 
 describe('MailService', () => {
   let service: MailService;
+  const adminEmails = process.env.ADMIN_EMAILS;
+
+  beforeAll(() => {
+    process.env.ADMIN_EMAILS = 'admin@example.com';
+  });
+
+  afterAll(() => {
+    process.env.ADMIN_EMAILS = adminEmails;
+  });
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       imports: [
         MailerModule.forRoot({
-          // transport: 'smtps://user@example.com:topsecret@smtp.example.com',
-          // or
-          transport: {
-            host: 'mail.codevert.org',
-            secure: false,
-            auth: {
-              user: 'cinecare@codevert.org',
-              pass: 'secret',
-            },
-          },
+          // Aucun envoi réel : le message est seulement généré
+          transport: { jsonTransport: true },
           defaults: {
             from: '"No Reply - CineCare" <cinecare@codevert.org>',
           },
@@ -45,29 +46,29 @@ describe('MailService', () => {
   });
 
   it('should send a registration mail', async () => {
-    expect(() =>
+    await expect(
       service.sendRegistrationRequest(
         'backend unit tests',
         'cinecare@codevert.org',
       ),
-    ).not.toThrow();
+    ).resolves.toBeUndefined();
   });
 
   it('should send a validation mail', async () => {
-    expect(() =>
+    await expect(
       service.sendAccountValidation(
         'backend unit tests',
         'cinecare@codevert.org',
       ),
-    ).not.toThrow();
+    ).resolves.toBeUndefined();
   });
 
   it('should send a rejection mail', async () => {
-    expect(() =>
+    await expect(
       service.sendAccountRejection(
         'backend unit tests',
         'cinecare@codevert.org',
       ),
-    ).not.toThrow();
+    ).resolves.toBeUndefined();
   });
 });
