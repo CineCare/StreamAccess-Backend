@@ -10,7 +10,6 @@ pipeline {
     environment {
         DOCKER_CREDENTIALS = credentials('codevertDocker')
         DOCKER_TAG = "${env.BRANCH_NAME == 'main' ? 'latest' : env.BRANCH_NAME}"
-        ENV_ID = "${env.BRANCH_NAME == 'main' ? 'streamaccess_backend_env' : "streamacces_backend_env_" + env.BRANCH_NAME}"
         DISCORD_WEBHOOK = credentials('discord-webhook')
     }
     
@@ -20,7 +19,6 @@ pipeline {
                 cleanWs()
                 sh 'echo ${BRANCH_NAME}'
                 sh 'echo ${DOCKER_TAG}'
-                sh 'echo ${ENV_ID}'
             }
         }
 
@@ -56,10 +54,6 @@ pipeline {
         stage('test') {
             
             steps {
-                //copy .env file from jenkins credentials to current workspace
-                withCredentials([file(credentialsId: "${ENV_ID}", variable: 'envFile')]){
-                    sh 'cp $envFile $WORKSPACE'
-                }
                 echo 'performing test...'
                 sh '''
                     npm run ci_tests

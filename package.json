@@ -119,6 +119,7 @@
     "clearMocks": true,
     "preset": "ts-jest",
     "setupFilesAfterEnv": [
+      "../src/_tests/testEnv.ts",
       "../src/_tests/prismaMock.ts"
     ]
   }
