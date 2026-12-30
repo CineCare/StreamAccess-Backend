@@ -219,4 +219,57 @@ describe('AuthService', () => {
     const result = async () => await service.reject([1]);
     expect(result).not.toThrow();
   });
+
+  describe('when the mail server is down', () => {
+    const user = {
+      id: 1,
+      pseudo: 'test',
+      avatar: null,
+      email: 'test@example.com',
+      password: 'hash',
+      isActive: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    const down = async () => {
+      throw new Error('mail server down');
+    };
+
+    beforeEach(() => {
+      jest.spyOn(service['logger'], 'error').mockImplementation(() => null);
+      jest.spyOn(prisma.user, 'findFirstOrThrow').mockResolvedValue(user);
+    });
+
+    it('should still register', async () => {
+      jest.spyOn(prisma.user, 'findFirst').mockResolvedValue(null);
+      jest.spyOn(prisma.user, 'create').mockResolvedValue(user);
+      jest.spyOn(service['jwtService'], 'sign').mockReturnValue('mockToken');
+      jest
+        .spyOn(mailService, 'sendRegistrationRequest')
+        .mockImplementation(down);
+      const result = await service.register({
+        pseudo: 'test',
+        email: user.email,
+        password: 'Codevert_1234',
+      });
+      expect(result.accessToken).toBe('mockToken');
+      expect(service['logger'].error).toHaveBeenCalled();
+    });
+
+    it('should still validate every account', async () => {
+      const update = jest.spyOn(prisma.user, 'update').mockResolvedValue(user);
+      update.mockClear();
+      jest.spyOn(mailService, 'sendAccountValidation').mockImplementation(down);
+      await service.validate([1, 2]);
+      expect(update).toHaveBeenCalledTimes(2);
+    });
+
+    it('should still delete a rejected account', async () => {
+      const remove = jest.spyOn(prisma.user, 'delete').mockResolvedValue(user);
+      remove.mockClear();
+      jest.spyOn(mailService, 'sendAccountRejection').mockImplementation(down);
+      await service.reject([1]);
+      expect(remove).toHaveBeenCalledTimes(1);
+    });
+  });
 });

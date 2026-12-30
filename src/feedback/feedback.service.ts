@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import * as nodemailer from 'nodemailer';
+import { MailerService } from '@nestjs-modules/mailer';
 import { escapeExpression } from 'handlebars';
 import { toAttachment } from './feedbackAttachments';
 
@@ -9,6 +9,8 @@ const FEEDBACK_RECIPIENT = 'cinecare6@gmail.com';
 export class FeedbackService {
   private readonly logger = new Logger(FeedbackService.name);
 
+  constructor(private readonly mailerService: MailerService) {}
+
   async sendFeedbackMail(
     data: any,
     files?: {
@@ -17,14 +19,6 @@ export class FeedbackService {
     },
   ) {
     try {
-      const transporter = nodemailer.createTransport({
-        service: 'gmail',
-        auth: {
-          user: process.env.MAIL_USER,
-          pass: process.env.MAIL_PASS,
-        },
-      });
-
       // La route est publique : le destinataire ne doit jamais venir de la requête
       const fields = Object.entries(data).filter(([key]) => key !== 'to');
       const subject = 'Nouveau feedback utilisateur StreamAccess';
@@ -78,8 +72,7 @@ export class FeedbackService {
         attachments.push(toAttachment(files.audioFichier[0]));
       }
 
-      const info = await transporter.sendMail({
-        from: `"StreamAccess" <${process.env.MAIL_USER}>`,
+      const info = await this.mailerService.sendMail({
         to: FEEDBACK_RECIPIENT,
         subject,
         text,
@@ -89,20 +82,7 @@ export class FeedbackService {
 
       this.logger.log(`Email envoyé: ${info.messageId}`);
     } catch (error) {
-      if (
-        error?.code === 'EAUTH' &&
-        String(error?.response || '').includes(
-          'Username and Password not accepted',
-        )
-      ) {
-        this.logger.error(
-          "Erreur d'authentification Gmail : identifiants invalides ou mot de passe d'application manquant. " +
-            "Vérifiez que vous utilisez un mot de passe d'application Google pour MAIL_PASS. " +
-            'Voir https://support.google.com/mail/?p=BadCredentials',
-        );
-      } else {
-        this.logger.error("Erreur lors de l'envoi du mail", error);
-      }
+      this.logger.error("Erreur lors de l'envoi du mail", error);
       throw error;
     }
   }

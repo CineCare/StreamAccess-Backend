@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -13,6 +14,8 @@ import { RegisterDTO } from './DTO/register.dto';
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
@@ -49,7 +52,9 @@ export class AuthService {
     const user = await this.prisma.user.create({
       data: { pseudo, email, password: hash, isActive: false },
     });
-    await this.mailService.sendRegistrationRequest(pseudo, email);
+    await this.notify(user.id, () =>
+      this.mailService.sendRegistrationRequest(pseudo, email),
+    );
     return {
       accessToken: this.jwtService.sign({ userId: user.id }),
     };
@@ -62,15 +67,33 @@ export class AuthService {
         data: { isActive: true },
         where: { id },
       });
-      await this.mailService.sendAccountValidation(user.pseudo, user.email);
+      await this.notify(id, () =>
+        this.mailService.sendAccountValidation(user.pseudo, user.email),
+      );
     }
   }
 
   async reject(ids: number[]): Promise<void> {
     for (const id of ids) {
       const user = await this.prisma.user.findFirstOrThrow({ where: { id } });
-      await this.mailService.sendAccountRejection(user.pseudo, user.email);
+      await this.notify(id, () =>
+        this.mailService.sendAccountRejection(user.pseudo, user.email),
+      );
       await this.prisma.user.delete({ where: { id } });
+    }
+  }
+
+  // Une panne de messagerie ne doit pas bloquer la gestion des comptes
+  private async notify(
+    userId: number,
+    send: () => Promise<void>,
+  ): Promise<void> {
+    try {
+      await send();
+    } catch (error) {
+      this.logger.error(
+        `Email non envoyé pour le compte ${userId} : ${error?.code ?? ''} ${error?.message ?? error}`,
+      );
     }
   }
 }
