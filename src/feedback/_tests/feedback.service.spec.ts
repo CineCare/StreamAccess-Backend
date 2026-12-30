@@ -31,4 +31,41 @@ describe('FeedbackService', () => {
       'mail server down',
     );
   });
+
+  it('should attach the files under a safe name', async () => {
+    sendMail.mockResolvedValue({ messageId: '1' });
+    const file = (fieldname: string, mimetype: string) =>
+      ({
+        fieldname,
+        mimetype,
+        originalname: 'virus.exe',
+        buffer: Buffer.from('content'),
+      }) as Express.Multer.File;
+    await service.sendFeedbackMail(
+      { message: 'test' },
+      {
+        dessin: [file('dessin', 'image/png')],
+        audioFichier: [file('audioFichier', 'audio/mpeg')],
+      },
+    );
+    const { attachments } = sendMail.mock.calls[0][0];
+    expect(attachments.map((a) => a.filename)).toEqual([
+      'dessin.png',
+      'audioFichier.mp3',
+    ]);
+  });
+
+  it('should render known labels, unknown keys and nested values', async () => {
+    sendMail.mockResolvedValue({ messageId: '1' });
+    await service.sendFeedbackMail({
+      userName: 'Zoé',
+      page: { id: 3 },
+      note: null,
+    });
+    const { text, html } = sendMail.mock.calls[0][0];
+    expect(text).toContain('Nom : Zoé');
+    expect(text).toContain('"id": 3');
+    expect(text).toContain('note : null');
+    expect(html).toContain('&quot;id&quot;');
+  });
 });

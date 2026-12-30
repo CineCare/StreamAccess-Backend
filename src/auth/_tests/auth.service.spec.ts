@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthService } from '../auth.service';
 import { JwtModule, JwtService } from '@nestjs/jwt';
@@ -221,7 +222,7 @@ describe('AuthService', () => {
       pseudo: 'test',
       avatar: null,
       email: 'test@example.com',
-      password: 'hash',
+      password: randomUUID(),
       isActive: false,
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -245,10 +246,23 @@ describe('AuthService', () => {
       const result = await service.register({
         pseudo: 'test',
         email: user.email,
-        password: 'Codevert_1234',
+        password: randomUUID(),
       });
       expect(result.accessToken).toBe('mockToken');
       expect(service['logger'].error).toHaveBeenCalled();
+    });
+
+    it('should log the code given by the mail server', async () => {
+      jest.spyOn(prisma.user, 'update').mockResolvedValue(user);
+      jest
+        .spyOn(mailService, 'sendAccountValidation')
+        .mockRejectedValue(
+          Object.assign(new Error('Invalid login'), { code: 'EAUTH' }),
+        );
+      await service.validate([1]);
+      expect(service['logger'].error).toHaveBeenCalledWith(
+        'Email non envoyé pour le compte 1 : EAUTH Invalid login',
+      );
     });
 
     it('should still validate every account', async () => {

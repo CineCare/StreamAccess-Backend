@@ -28,20 +28,6 @@ export function handleErrorResponse(
   paramName: string,
   paramValue: string | number,
 ) {
-  // if (e instanceof NotFoundError || e.code === 'P2025') {
-  //   throw new NotFoundException(`${paramName} ${paramValue}`);
-  // }
-  // if (e.code === 'P2002') {
-  //   throw new BadRequestException(`${paramName} ${paramValue} existe déjà`); // Unique constraint violation
-  // }
-  // if (e.code === 'P2003') {
-  //   throw new BadRequestException(
-  //     `Wrong value for ${e.meta.field_name.substring(0, e.meta.field_name.length - 2)}`,
-  //   );
-  // }
-  // if (e.code === 'P2000') {
-  //   throw new BadRequestException(`Value for ${e.meta.field_name} is too long`);
-  // }
   if (!!HANDLE_CODE[e.code]) {
     throw HANDLE_CODE[e.code](e, paramName, paramValue);
   }
