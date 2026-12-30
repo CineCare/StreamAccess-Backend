@@ -1,9 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { MailerService } from '@nestjs-modules/mailer';
 import { escapeExpression } from 'handlebars';
+import { TEAM_RECIPIENTS } from '../mail/mailAddresses';
 import { toAttachment } from './feedbackAttachments';
-
-const FEEDBACK_RECIPIENT = 'cinecare6@gmail.com';
 
 @Injectable()
 export class FeedbackService {
@@ -73,7 +72,7 @@ export class FeedbackService {
       }
 
       const info = await this.mailerService.sendMail({
-        to: FEEDBACK_RECIPIENT,
+        to: TEAM_RECIPIENTS,
         subject,
         text,
         html,

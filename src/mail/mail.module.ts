@@ -2,6 +2,7 @@ import { MailerModule } from '@nestjs-modules/mailer';
 import { HandlebarsAdapter } from '@nestjs-modules/mailer/dist/adapters/handlebars.adapter';
 import { Module } from '@nestjs/common';
 import { MailService } from './mail.service';
+import { MAIL_FROM } from './mailAddresses';
 import { join } from 'path';
 
 // Vrai nom du serveur LWS : mail.codevert.org n'est pas couvert par son certificat
@@ -25,7 +26,7 @@ const DEFAULT_MAIL_HOST = 'mail98.lwspanel.com';
           socketTimeout: 20_000,
         },
         defaults: {
-          from: '"No Reply - CineCare" <cinecare@codevert.org>',
+          from: MAIL_FROM,
         },
         template: {
           dir: join(__dirname, 'templates'),

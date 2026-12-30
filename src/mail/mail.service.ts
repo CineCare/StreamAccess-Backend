@@ -1,5 +1,6 @@
 import { MailerService } from '@nestjs-modules/mailer';
 import { Injectable } from '@nestjs/common';
+import { TEAM_RECIPIENTS } from './mailAddresses';
 
 @Injectable()
 export class MailService {
@@ -8,7 +9,7 @@ export class MailService {
   async sendRegistrationRequest(userName: string, email: string) {
     await this.mailerService.sendMail({
       to: process.env.ADMIN_EMAILS.split(';').join(','),
-      cc: 'cinecare6@gmail.com',
+      cc: TEAM_RECIPIENTS,
       subject: "Demande d'inscription StreamAccess",
       template: './registerRequest',
       context: {
@@ -21,6 +22,8 @@ export class MailService {
   async sendAccountValidation(userName: string, email: string) {
     await this.mailerService.sendMail({
       to: email,
+      // Copie cachée : l'utilisateur ne voit pas les adresses de l'équipe
+      bcc: TEAM_RECIPIENTS,
       subject: 'Validation de votre compte StreamAccess',
       template: './accountValidation',
       context: {
@@ -32,6 +35,8 @@ export class MailService {
   async sendAccountRejection(userName: string, email: string) {
     await this.mailerService.sendMail({
       to: email,
+      // Copie cachée : l'utilisateur ne voit pas les adresses de l'équipe
+      bcc: TEAM_RECIPIENTS,
       subject: "Votre demande d'inscription n'a pas été retenue",
       template: './accountRejection',
       context: {

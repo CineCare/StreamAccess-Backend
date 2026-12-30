@@ -104,7 +104,7 @@ describe('AuthService', () => {
     };
     jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(mockUser);
     jest.spyOn(bcrypt, 'compare').mockImplementation(async () => false);
-    expect(
+    await expect(
       async () =>
         await service.login({
           email: 'test.login@gmail.com',
@@ -116,7 +116,7 @@ describe('AuthService', () => {
   it('should not login with wrong user', async () => {
     jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(null);
     jest.spyOn(bcrypt, 'compare').mockImplementation(async () => false);
-    expect(
+    await expect(
       async () =>
         await service.login({
           email: 'test.login@gmail.com',
@@ -170,12 +170,7 @@ describe('AuthService', () => {
 
     jest.spyOn(prisma.user, 'findFirst').mockResolvedValue(mockUser);
     const result = async () => await service.register(data);
-    expect(result).rejects.toThrow();
-    try {
-      await result();
-    } catch (e) {
-      expect(e.message).toBe('email ou mot de passe invalide');
-    }
+    await expect(result()).rejects.toThrow('email ou mot de passe invalide');
   });
 
   it('should validate', async () => {
@@ -197,7 +192,7 @@ describe('AuthService', () => {
       .spyOn(mailService, 'sendAccountValidation')
       .mockImplementation(() => null);
     const result = async () => await service.validate([1]);
-    expect(result).not.toThrow();
+    await expect(result()).resolves.toBeUndefined();
   });
 
   it('should reject', async () => {
@@ -217,7 +212,7 @@ describe('AuthService', () => {
       .spyOn(mailService, 'sendAccountRejection')
       .mockImplementation(() => null);
     const result = async () => await service.reject([1]);
-    expect(result).not.toThrow();
+    await expect(result()).resolves.toBeUndefined();
   });
 
   describe('when the mail server is down', () => {
